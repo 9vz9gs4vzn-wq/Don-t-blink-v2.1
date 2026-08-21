@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>DON'T BLINK V2</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:Arial,sans-serif}
+button{display:block;width:min(86vw,330px);margin:12px auto;padding:17px;border:1px solid #666;border-radius:12px;background:#111;color:#fff;font-size:17px}
+button:active{background:#252525;transform:scale(.98)}
+.screen{display:none;position:fixed;inset:0}.active{display:block}
+#menu{text-align:center;padding:17vh 7vw;background:radial-gradient(circle,#191919,#000)}
+h1{font-size:14vw;letter-spacing:.08em;margin:0;text-shadow:3px 0 #900}
+.sub{letter-spacing:.25em;color:#aaa;font-size:12px}
+#game{background:#020202}.hud{position:absolute;top:24px;width:100%;text-align:center;z-index:10;letter-spacing:.18em}
+.target{position:absolute;width:58px;height:58px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 0 25px 6px #fff5;z-index:4}
+.help{position:absolute;bottom:7%;width:100%;text-align:center;color:#777;font-size:12px;letter-spacing:.12em}
+.dist{position:absolute;z-index:5;color:#ddd;pointer-events:none;text-shadow:0 0 12px #fff;animation:fade .9s forwards}
+.eyes{font-size:42px;letter-spacing:13px}.figure{width:52px;height:175px;background:#111;border-radius:50% 50% 15% 15%;box-shadow:0 0 35px #000}.shadow{width:120px;height:220px;background:radial-gradient(ellipse,#171717,transparent 70%)}
+@keyframes fade{0%{opacity:0}20%{opacity:.9}100%{opacity:0}}
+#result{text-align:center;padding-top:25vh;background:radial-gradient(circle,#191919,#000)}.score{font-size:72px}
+#cal{text-align:center;background:#000}.caldot{position:absolute;width:58px;height:58px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 0 25px 6px #fff5}
+#status{margin-top:9vh;color:#aaa;letter-spacing:.15em}
+#scare{background:#000;z-index:50;align-items:center;justify-content:center}.face{width:78vw;height:78vw;max-width:430px;max-height:430px;border-radius:48%;background:radial-gradient(circle at 50% 35%,#777,#151515 30%,#020202 70%);position:relative;box-shadow:0 0 90px #000}
+.eye{position:absolute;top:26%;width:20%;height:25%;background:#ddd;border-radius:50%;box-shadow:0 0 25px #fff}.eye:after{content:"";position:absolute;left:38%;top:15%;width:24%;height:70%;background:#000;border-radius:50%}.l{left:18%}.r{right:18%}
+.mouth{position:absolute;left:18%;right:18%;bottom:13%;height:34%;background:#000;border-radius:50%;box-shadow:inset 0 0 25px #800}.teeth{position:absolute;inset:8%;background:repeating-linear-gradient(90deg,#ddd 0 8%,transparent 8% 14%);clip-path:polygon(0 0,100% 0,90% 100%,10% 100%)}
+.scaret{position:absolute;bottom:5%;color:#900;letter-spacing:.25em;font-size:7vw}
+</style>
+</head>
+<body>
+<section id="menu" class="screen active">
+<h1>DON'T BLINK</h1><div class="sub">V2 TEST BUILD</div>
+<p>FOLLOW THE DOT.<br>DON'T BLINK. DON'T LOOK AWAY.</p>
+<button id="classicBtn">CLASSIC MODE</button>
+<button id="eyeBtn">EYE MODE</button>
+<div id="msg" class="sub"></div>
+</section>
+<section id="cal" class="screen"><div id="status">LOOK AT THE DOT</div><div id="calDot" class="caldot"></div><video id="video" playsinline muted style="display:none"></video></section>
+<section id="game" class="screen"><div class="hud">SCORE <span id="score">0</span></div><div id="target" class="target"></div><div class="help">KEEP YOUR EYES ON IT</div></section>
+<section id="result" class="screen"><div class="sub">YOU LOST</div><div id="final" class="score">0</div><div id="why" class="sub"></div><button id="again">TRY AGAIN</button><button id="home">MENU</button></section>
+<section id="scare" class="screen"><div class="face"><i class="eye l"></i><i class="eye r"></i><div class="mouth"><div class="teeth"></div></div></div><div class="scaret">DON'T BLINK</div></section>
+<script>
+(function(){
+var running=false,score=0,start=0,last=0,tx=.5,ty=.5,size=58,raf=0;
+function $(id){return document.getElementById(id)}
+function show(el){document.querySelectorAll('.screen').forEach(function(x){x.classList.remove('active')});el.classList.add('active')}
+function position(){var t=$('target');t.style.left=(tx*100)+'%';t.style.top=(ty*100)+'%';t.style.width=size+'px';t.style.height=size+'px'}
+function distraction(){
+ var d=document.createElement('div');d.className='dist';var n=Math.floor(Math.random()*4);
+ if(n===0){d.className+=' eyes';d.textContent='••   ••'}
+ else if(n===1)d.className+=' figure';
+ else if(n===2)d.className+=' shadow';
+ else d.textContent='ARE YOU STILL THERE?';
+ d.style.left=(8+Math.random()*80)+'%';d.style.top=(10+Math.random()*75)+'%';
+ $('game').appendChild(d);setTimeout(function(){d.remove()},900)
+}
+function startGame(){
+ show($('game'));running=true;score=0;start=performance.now();last=start;size=58;tx=.5;ty=.5;position();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)
+}
+function lose(reason){
+ if(!running)return;running=false;cancelAnimationFrame(raf);
+ $('final').textContent=Math.floor(score);$('why').textContent=reason;show($('result'))
+}
+function loop(now){
+ if(!running)return;
+ var dt=(now-last)/1000;last=now;score=(now-start)/1000;$('score').textContent=Math.floor(score);
+ size=Math.max(14,58-score*.35);
+ if(Math.random()<dt*(.45+score/80)){tx=.12+Math.random()*.76;ty=.15+Math.random()*.7}
+ position();
+ if(Math.random()<dt*(.18+score/160))distraction();
+ if(score>45&&Math.random()<dt*.018){
+   running=false;show($('scare'));if(navigator.vibrate)navigator.vibrate([100,40,180]);
+   setTimeout(function(){$('final').textContent=Math.floor(score);$('why').textContent='THEY WERE WAITING FOR YOU';show($('result'))},900);return
+ }
+ raf=requestAnimationFrame(loop)
+}
+$('classicBtn').onclick=startGame;
+$('again').onclick=startGame;
+$('home').onclick=function(){show($('menu'))};
+$('eyeBtn').onclick=function(){
+ $('msg').textContent='Camera mode is next. Classic test starts first.';
+ setTimeout(startGame,700)
+};
+})();
+</script>
+</body>
+</html>
